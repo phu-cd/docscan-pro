@@ -1,0 +1,6 @@
+{
+  "appId": "vn.docscan.pro",
+  "appName": "DocScan Pro",
+  "webDir": "www",
+  "android": { "adjustMarginsForEdgeToEdge": "force" }
+}

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">DocScan Pro</string>
+    <string name="title_activity_main">DocScan Pro</string>
+    <string name="package_name">vn.docscan.pro</string>
+    <string name="custom_url_scheme">vn.docscan.pro</string>
+</resources>

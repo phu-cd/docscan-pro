@@ -1,0 +1,39 @@
+name: Build APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+      - run: npm ci
+      - run: npm run cap:sync
+      - name: Build debug APK
+        working-directory: android
+        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk DocScanPro.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DocScanPro-apk
+          path: DocScanPro.apk
+      - name: Publish to the "latest" release (easy download on phone)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: DocScan Pro (bản test mới nhất)
+          prerelease: true
+          files: DocScanPro.apk
+          body: Bản debug để cài thử. Build tự động từ commit ${{ github.sha }}.

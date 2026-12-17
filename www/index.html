@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>DocScan Pro</title>
+<meta name="claude:search" content="Ứng dụng scan tài liệu trên trình duyệt: thêm hoặc chụp ảnh giấy tờ, tự căn 4 góc, làm phẳng, khử bóng, xoá ngón tay và lỗ ghim ở mép, chọn chế độ Gốc, Màu, Thang xám, Trắng đen. Chèn chữ ký, con dấu, dấu chìm, đặt mật khẩu PDF, ghép CCCD 2 mặt, quét mã QR và mã vạch, đọc chữ và dữ liệu hoá đơn ra Excel, lưu vào kho theo thư mục và tìm theo nội dung. Giao diện trắng xanh dương giống CamScanner hay Adobe Scan.">
+<link rel="stylesheet" href="lib/fonts/fonts.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f2f5fb,#0b1020);--card:light-dark(#fff,#141b2e);--ink:light-dark(#0e1a33,#e8edf7);--mut:light-dark(#5b6782,#97a3bd);--line:light-dark(#dfe5f0,#27314b);--pri:#1d5cff;--pri2:light-dark(#e8efff,#1a2a57);--stage:light-dark(#e8ecf4,#080c18);--red:#d0262d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-tap-highlight-color:transparent;background:var(--bg);color:var(--ink);font:15px/1.5 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+h2{font-size:18px;font-weight:600;margin:0 0 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+button,select,input{font:inherit;color:inherit}[hidden]{display:none!important}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--pri);background:var(--card);color:var(--pri);font-weight:600;cursor:pointer;white-space:nowrap}
+.btn.pri{background:var(--pri);color:#fff}.btn.dan{border-color:var(--red);color:var(--red)}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--pri) 45%,transparent);outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.inp{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px;font-size:16px;color:var(--ink);width:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;background:var(--card);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:46px;height:46px;border-radius:12px;background:var(--pri);display:grid;place-items:center;color:#fff}.logo svg{width:28px;height:28px}
+.brand b{display:block;font-size:22px;line-height:1.1}.brand small{color:var(--mut);font-size:13px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.tabs{display:flex;gap:4px;padding:0 18px;background:var(--card);border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{min-height:46px;padding:0 16px;border:0;border-bottom:3px solid transparent;background:none;cursor:pointer;font-weight:600;color:var(--mut);white-space:nowrap}
+.tabs button.on{color:var(--pri);border-bottom-color:var(--pri)}
+.tabs em{font-style:normal;font-size:12px;background:var(--pri2);color:var(--pri);border-radius:99px;padding:1px 7px;margin-left:6px}
+</style>
+<header class="top">
+  <div class="brand"><div class="logo"><svg class="i" viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/></svg></div><div><b>DocScan Pro</b><small>Quét tài liệu thông minh</small></div></div>
+  <div class="acts">
+    <label class="btn"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Thêm ảnh<input type="file" id="fAdd" accept="image/*" multiple hidden></label>
+    <label class="btn"><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Chụp ảnh<input type="file" id="fCam" accept="image/*" capture="environment" hidden></label>
+    <button class="btn" id="bPrint"><svg class="i" viewBox="0 0 24 24"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/></svg>In</button>
+    <button class="btn pri" id="bPdf"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Xuất PDF</button>
+  </div>
+</header>
+<nav class="tabs" id="tabs"><button class="on" data-v="vScan">Scan</button><button data-v="vData">Dữ liệu chứng từ<em id="nData">0</em></button><button data-v="vLib">Kho lưu<em id="nLib">0</em></button></nav>
+
+<style>
+.app{display:grid;grid-template-columns:150px minmax(0,1fr) 40px minmax(0,1fr) 300px;gap:14px;padding:14px;max-width:1720px;margin:0 auto;align-items:start}
+#plist{display:flex;flex-direction:column;gap:12px}
+.pg{position:relative;border:2px solid transparent;border-radius:12px;padding:6px;text-align:center;cursor:pointer;background:var(--bg)}
+.pg.on{border-color:var(--pri);background:var(--pri2)}.pg img{display:block;width:100%;aspect-ratio:3/4;object-fit:contain;background:#fff;border-radius:6px;box-shadow:0 1px 4px #0002}
+.pg span{display:block;font-weight:600;font-size:14px;margin-top:4px}
+.pb{display:none;gap:4px;justify-content:center;margin-top:4px}.pg.on .pb{display:flex}
+.pb button{width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:700}
+.stage{background:var(--stage);border-radius:12px;display:flex;align-items:center;justify-content:center;min-height:380px;padding:12px;position:relative}
+.wrap{position:relative;line-height:0;max-width:100%}
+.stage canvas{display:block;max-width:100%;max-height:66vh;height:auto;border-radius:4px}
+#cR{box-shadow:0 2px 14px #0003;background:#fff}
+#ov{position:absolute;inset:0;width:100%;height:100%;touch-action:none;overflow:visible}
+.arrow{align-self:start;margin-top:300px;width:40px;height:40px;border-radius:50%;background:var(--pri);color:#fff;display:grid;place-items:center}
+.tag{font-size:12px;font-weight:500;padding:2px 8px;border-radius:99px;background:var(--pri2);color:var(--pri)}
+.ok{color:#14a44d}.busy{font-size:13px;color:var(--mut);font-weight:400;margin-left:auto}
+.pact{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.pact .btn{flex:1 1 auto;padding:0 12px;font-size:14px}
+.hint{font-size:13px;color:var(--mut);margin:8px 0 0}
+.ocr{margin-top:12px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.oh{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 10px;background:var(--pri2)}.oh b{margin-right:auto}
+.oh button{min-height:36px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+#ocrT{margin:0;padding:12px;white-space:pre-wrap;max-height:340px;overflow:auto;font:14px/1.55 "Be Vietnam Pro",sans-serif}
+</style>
+<main class="app" id="vScan">
+  <aside class="card pages"><h2>Trang <span class="tag" id="pc">0</span></h2><div id="plist"></div></aside>
+
+  <section class="card">
+    <h2><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 16 5-5 4 4 3-3 6 6"/></svg>Ảnh gốc <span class="tag" id="smpTag" hidden>Ảnh mẫu</span></h2>
+    <div class="stage"><div class="wrap"><canvas id="cO"></canvas><svg id="ov"></svg></div></div>
+    <p class="hint" id="edHint"></p>
+  </section>
+
+  <div class="arrow"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+
+  <section class="card">
+    <h2><svg class="i ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>Bản scan <span class="busy" id="busy"></span></h2>
+    <div class="stage"><canvas id="cR"></canvas></div>
+    <p class="hint" id="mkHint" hidden>Kéo chữ ký hoặc con dấu tới vị trí mong muốn trên bản scan.</p>
+    <div class="pact">
+      <button class="btn" id="bRL"><svg class="i" viewBox="0 0 24 24"><path d="M4 4v6h6"/><path d="M5 10a8 8 0 1 1 2 7"/></svg>Xoay trái</button>
+      <button class="btn" id="bRR"><svg class="i" viewBox="0 0 24 24"><path d="M20 4v6h-6"/><path d="M19 10a8 8 0 1 0-2 7"/></svg>Xoay phải</button>
+      <button class="btn" id="bJpg"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Lưu JPG</button>
+      <button class="btn ai" id="bOcr" hidden><svg class="i" viewBox="0 0 24 24"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg>Trích xuất chữ</button>
+    </div>
+    <div class="ocr" id="ocr" hidden>
+      <div class="oh"><b>Văn bản trích xuất</b><button id="bCopy">Sao chép</button><button id="bTxt">Lưu .txt</button><button id="bOx">Đóng</button></div>
+      <pre id="ocrT"></pre>
+    </div>
+  </section>
+
+  <style>
+  .modes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+  .md{position:relative;border:2px solid var(--line);border-radius:12px;padding:6px;background:var(--bg);cursor:pointer;text-align:center;font-weight:600;font-size:14px}
+  .md canvas{display:block;width:100%;aspect-ratio:3/4;object-fit:contain;background:#fff;border-radius:6px;margin-bottom:4px}
+  .md.on{border-color:var(--pri);color:var(--pri)}.md.on::after{content:"";position:absolute;top:8px;right:8px;width:22px;height:22px;border-radius:50%;background:var(--pri) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3'%3E%3Cpath d='m6 12 4 4 8-8'/%3E%3C/svg%3E") center/14px no-repeat}
+  .row{display:flex;align-items:center;gap:10px;min-height:44px}.row>span:not(.sw){flex:1}
+  .sw{position:relative;width:46px;height:26px;flex:none}.sw input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+  .sw i{position:absolute;inset:0;border-radius:99px;background:var(--line);transition:.2s;pointer-events:none}.sw i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
+  .sw input:checked+i{background:var(--pri)}.sw input:checked+i::after{left:23px}.sw input:focus-visible+i{outline:3px solid color-mix(in srgb,var(--pri) 45%,transparent)}
+  .rng{display:grid;grid-template-columns:90px 1fr 36px;align-items:center;gap:8px;min-height:40px;font-size:14px}.rng input{width:100%;accent-color:var(--pri)}.rng output{text-align:right;color:var(--mut)}
+  .ctl>.btn{width:100%;margin-top:8px}
+  .sep{border:0;border-top:1px solid var(--line);margin:14px 0}
+  .fld{display:grid;gap:4px;margin-bottom:10px;font-size:14px;color:var(--mut)}
+  .tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tools .btn{padding:0 8px;font-size:13.5px;white-space:normal;line-height:1.2;min-height:52px;text-align:center}
+  .mkbox{margin-top:10px;padding:10px;border-radius:12px;background:var(--pri2)}
+  .two{display:grid;grid-template-columns:1fr auto;gap:8px}
+  </style>
+  <aside class="card ctl">
+    <h2>Chế độ scan</h2>
+    <div class="modes" id="modes"></div>
+    <div class="grp">
+    <label class="row"><svg class="i" viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/></svg><span>Tự căn góc</span><span class="sw"><input type="checkbox" id="tAuto"><i></i></span></label>
+    <label class="row"><svg class="i" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg><span>Làm phẳng</span><span class="sw"><input type="checkbox" id="tFlat"><i></i></span></label>
+    <label class="row"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2"/></svg><span>Khử bóng</span><span class="sw"><input type="checkbox" id="tShadow"><i></i></span></label>
+    <label class="row"><svg class="i" viewBox="0 0 24 24"><path d="M7 21h10M5 3l14 14M14 4l6 6-9 9H6v-5z"/></svg><span>Làm sạch mép<br><small style="color:var(--mut)">ngón tay, lỗ ghim, vết bẩn</small></span><span class="sw"><input type="checkbox" id="tClean"><i></i></span></label>
+    <div class="rng"><label for="rB">Độ sáng</label><input type="range" id="rB" min="-50" max="50" value="0"><output id="oB">0</output></div>
+    <div class="rng"><label for="rC">Tương phản</label><input type="range" id="rC" min="-50" max="50" value="0"><output id="oC">0</output></div>
+    <button class="btn" id="bEdit" style="width:100%;margin-top:8px"><svg class="i" viewBox="0 0 24 24"><path d="M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14"/></svg><b id="bEditT">Chỉnh 4 góc</b></button>
+    <button class="btn" id="bAll" style="width:100%;margin-top:8px">Áp dụng cho tất cả trang</button>
+    </div>
+    <div class="grp">
+    <hr class="sep">
+    <h2>Công cụ</h2>
+    <div class="tools">
+      <button class="btn" id="bSig">Chữ ký &amp; con dấu</button>
+      <button class="btn" id="bQR">Quét QR / mã vạch</button>
+      <button class="btn" id="bID">Ghép CCCD 2 mặt</button>
+      <button class="btn ai" id="bRead" hidden>Đọc dữ liệu chứng từ</button>
+    </div>
+    <div class="mkbox" id="mkBox" hidden>
+      <div class="rng"><label for="rM">Cỡ dấu</label><input type="range" id="rM" min="8" max="80" value="30"><output id="oM">30</output></div>
+      <button class="btn dan" id="bMDel" style="width:100%">Xoá chữ ký / dấu đang chọn</button>
+    </div>
+    <label class="fld" style="margin-top:12px">Dấu chìm (cho mọi trang)<input class="inp" id="wmT" placeholder="VD: BẢN SAO – CHỈ DÙNG NỘP HỒ SƠ" autocomplete="off"></label>
+    <div class="rng"><label for="rW">Độ đậm</label><input type="range" id="rW" min="5" max="50" value="16"><output id="oW">16</output></div>
+    </div>
+    <div class="grp">
+    <hr class="sep">
+    <h2>Xuất file</h2>
+    <label class="fld">Tên file<span class="two"><input class="inp" id="pName" value="Phieu-thu-scan" autocomplete="off"><button class="btn ai" id="bName" hidden>Tự đặt</button></span></label>
+    <label class="fld">Khổ giấy PDF<select class="inp" id="pSize"><option value="a4">A4</option><option value="letter">Letter</option><option value="fit">Theo kích thước ảnh</option></select></label>
+    <label class="fld">Chất lượng<select class="inp" id="pQual"><option value="0.95">Cao (file lớn)</option><option value="0.82" selected>Cân bằng</option><option value="0.6">Nén mạnh (gửi Zalo, email)</option></select></label>
+    <label class="fld">Mật khẩu PDF (bỏ trống nếu không cần)<input class="inp" id="pPw" type="password" autocomplete="new-password"></label>
+    <div id="saveBox" hidden>
+      <label class="fld">Thư mục trong kho<input class="inp" id="pFolder" list="folders" autocomplete="off"><datalist id="folders"></datalist></label>
+      <label class="row" style="font-size:14px"><span>Đọc chữ để tìm theo nội dung</span><span class="sw"><input type="checkbox" id="tIdx" checked><i></i></span></label>
+      <button class="btn pri" id="bSave" style="width:100%">Lưu vào kho</button>
+    </div>
+    </div>
+  </aside>
+</main>
+
+<style>
+.view{max-width:1400px;margin:0 auto;padding:14px}
+.vh{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}.vh h2{margin:0 auto 0 0;font-size:22px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mut);font-weight:600;font-size:13px}
+td[contenteditable]{border-radius:6px}td[contenteditable]:focus{outline:2px solid var(--pri);background:var(--pri2)}
+td.num{text-align:right;white-space:nowrap}.empty{color:var(--mut);padding:30px 10px;text-align:center}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px}.chips button{flex:none;min-height:40px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:500}
+.chips button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.doc{display:flex;flex-direction:column;gap:8px}.doc img{width:100%;aspect-ratio:3/4;object-fit:contain;background:#fff;border-radius:10px;border:1px solid var(--line)}
+.doc b{font-size:15px;overflow-wrap:anywhere}.doc small{color:var(--mut)}.doc .r{display:flex;gap:6px}.doc .r>*{flex:1;min-height:40px;font-size:13px;padding:0 6px}
+.doc a.btn{text-decoration:none}
+.snip{font-size:13px;color:var(--mut);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+mark{background:#ffe58a;color:#000;border-radius:3px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<section class="view" id="vData" hidden>
+  <div class="vh"><h2>Dữ liệu chứng từ</h2><button class="btn ai" id="bReadAll" hidden>Đọc tất cả trang</button><button class="btn" id="bCopyT">Sao chép bảng</button><button class="btn pri" id="bXls">Xuất Excel</button></div>
+  <div class="card"><table class="stack"><thead><tr><th>Trang</th><th>Loại</th><th>Số</th><th>Ngày</th><th>Đối tác</th><th>Nội dung</th><th>Số tiền</th><th>MST</th></tr></thead><tbody id="tb"></tbody></table>
+  <p class="hint">Bấm vào ô để sửa nếu đọc sai. Bảng gom dữ liệu của mọi trang, xuất ra Excel một hàng mỗi chứng từ.</p></div>
+</section>
+
+<section class="view" id="vLib" hidden>
+  <div class="vh"><h2>Kho lưu</h2><input class="inp" id="q" placeholder="Tìm theo tên, nội dung, số tiền…" style="max-width:420px" autocomplete="off"></div>
+  <div class="chips" id="chips"></div>
+  <div class="grid" id="lib"></div>
+  <p class="empty" id="libMsg">Đang tải kho…</p>
+</section>
+
+<style>
+.modal{position:fixed;inset:0;background:#0009;display:grid;place-items:center;z-index:10;padding:16px}
+.mb{background:var(--card);border-radius:18px;padding:18px;width:min(640px,100%);max-height:90vh;overflow:auto}
+.mb h3{margin:0 0 12px;font-size:19px}
+#pad{width:100%;aspect-ratio:5/2;background:#fff;border:1px dashed var(--line);border-radius:12px;touch-action:none;display:block}
+.pens{display:flex;gap:8px;align-items:center;margin:10px 0;flex-wrap:wrap}.pen{width:36px;height:36px;border-radius:50%;border:3px solid transparent;cursor:pointer}.pen.on{border-color:var(--pri)}
+.mf{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:12px}
+.code{border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px;overflow-wrap:anywhere}.code small{color:var(--mut);display:block}
+#burst{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--card);border:1px solid var(--line);box-shadow:0 8px 30px #0003;border-radius:16px;padding:10px;display:flex;gap:8px;align-items:center;z-index:7;width:min(460px,calc(100% - 24px))}
+#burst span{flex:1;font-weight:600;padding-left:6px}
+#toast{position:fixed;left:50%;bottom:90px;transform:translate(-50%,40px);opacity:0;background:#0e1a33;color:#fff;padding:12px 18px;border-radius:12px;transition:.25s;pointer-events:none;max-width:90vw;z-index:11}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#drop{position:fixed;inset:0;background:color-mix(in srgb,var(--pri) 18%,transparent);border:4px dashed var(--pri);display:none;place-items:center;font-size:22px;font-weight:700;color:var(--pri);z-index:8}#drop.on{display:grid}
+@media(max-width:1240px){.app{grid-template-columns:130px minmax(0,1fr) minmax(0,1fr)}.arrow{display:none}.ctl{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:0 24px}.ctl>h2,.ctl>.modes{grid-column:1/-1}.modes{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:760px){.app{grid-template-columns:minmax(0,1fr);padding:10px;gap:10px}#plist{flex-direction:row;overflow-x:auto;padding-bottom:4px}.pg{flex:0 0 96px}.stage{min-height:260px}.top{padding:10px 12px}.acts{width:100%}.acts .btn{padding:0 10px;flex:1}.modes{grid-template-columns:repeat(2,minmax(0,1fr))}.tabs{padding:0 6px}.view{padding:10px}}
+</style>
+<div class="modal" id="mSig" hidden><div class="mb">
+  <h3>Chữ ký &amp; con dấu</h3>
+  <canvas id="pad" width="1000" height="400"></canvas>
+  <div class="pens" id="pens"><span>Màu mực:</span><button class="pen on" data-c="#1d3fa8" style="background:#1d3fa8" aria-label="Xanh"></button><button class="pen" data-c="#111" style="background:#111" aria-label="Đen"></button><button class="pen" data-c="#c81e28" style="background:#c81e28" aria-label="Đỏ"></button><button class="btn" id="bPadClr" style="margin-left:auto">Ký lại</button></div>
+  <p class="hint">Ký bằng ngón tay hoặc chuột. Hoặc tải ảnh chụp con dấu, chữ ký trên giấy trắng: nền trắng sẽ tự được xoá.</p>
+  <div class="mf"><label class="btn">Tải ảnh con dấu<input type="file" id="fStamp" accept="image/*" hidden></label><button class="btn" id="bSigX">Huỷ</button><button class="btn pri" id="bSigOk">Chèn chữ ký</button></div>
+</div></div>
+<div class="modal" id="mInfo" hidden><div class="mb"><h3 id="miT"></h3><div id="miB"></div><div class="mf"><button class="btn pri" id="bMiX">Đóng</button></div></div></div>
+<div id="burst" hidden><span id="burstN"></span><label class="btn pri">Chụp trang tiếp<input type="file" id="fCam2" accept="image/*" capture="environment" hidden></label><button class="btn" id="bBurstX">Xong</button></div>
+<div id="toast" role="status"></div>
+<div id="drop">Thả ảnh vào đây để thêm trang</div>
+
+<script src="lib/capacitor.js"></script>
+<script src="lib/jspdf.umd.min.js"></script>
+<script src="lib/tess/tesseract.min.js"></script>
+<script src="native.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const mk=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const plain=s=>String(s??'').normalize('NFD').replace(/\p{M}/gu,'').replace(/đ/g,'d').replace(/Đ/g,'D');
+const S={pages:[],cur:-1,edit:false,dl:null,smp:null,db:null,as:null,uid:null,lib:[],folder:'',wm:{t:'',o:16},sel:-1,burst:0};
+const MODES=[['orig','Gốc'],['color','Màu'],['gray','Thang xám'],['bw','Trắng đen']];
+let uid=0,drag=-1,mdrag=null;
+const cur=()=>S.pages[S.cur];
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),3000)}
+const libs={};function lib(url,g){return libs[url]||(libs[url]=new Promise((res,rej)=>{if(window[g])return res(window[g]);const s=document.createElement('script');s.src=url;s.onload=()=>window[g]?res(window[g]):rej();s.onerror=()=>{delete libs[url];rej()};document.head.append(s)}))}
+function info(t,html){$('miT').textContent=t;$('miB').innerHTML=html;$('mInfo').hidden=false}
+$('bMiX').onclick=()=>{$('mInfo').hidden=true};
+
+/* ---------- hình học ---------- */
+function solve(A,b){const n=b.length;for(let i=0;i<n;i++){let p=i;for(let r=i+1;r<n;r++)if(Math.abs(A[r][i])>Math.abs(A[p][i]))p=r;[A[i],A[p]]=[A[p],A[i]];[b[i],b[p]]=[b[p],b[i]];for(let r=i+1;r<n;r++){const f=A[r][i]/A[i][i];for(let c=i;c<n;c++)A[r][c]-=f*A[i][c];b[r]-=f*b[i]}}const x=new Array(n);for(let i=n-1;i>=0;i--){let s=b[i];for(let c=i+1;c<n;c++)s-=A[i][c]*x[c];x[i]=s/A[i][i]}return x}
+function homog(f,t){const A=[],b=[];for(let i=0;i<4;i++){const[x,y]=f[i],[u,v]=t[i];A.push([x,y,1,0,0,0,-u*x,-u*y]);b.push(u);A.push([0,0,0,x,y,1,-v*x,-v*y]);b.push(v)}return solve(A,b)}
+function warp(sd,q,W,H){
+  W=Math.max(1,Math.round(W));H=Math.max(1,Math.round(H));
+  const h=homog([[0,0],[W,0],[W,H],[0,H]],q),sw=sd.width,sh=sd.height,s=sd.data;
+  const o=mk(W,H),ox=o.getContext('2d'),im=ox.createImageData(W,H),d=im.data;
+  for(let y=0;y<H;y++){const Y=y+.5;for(let x=0;x<W;x++){const X=x+.5,z=h[6]*X+h[7]*Y+1;let u=(h[0]*X+h[1]*Y+h[2])/z-.5,v=(h[3]*X+h[4]*Y+h[5])/z-.5;
+    if(u<0)u=0;if(v<0)v=0;if(u>sw-1.001)u=sw-1.001;if(v>sh-1.001)v=sh-1.001;
+    const x0=u|0,y0=v|0,fx=u-x0,fy=v-y0,i0=(y0*sw+x0)*4,i2=i0+sw*4,k=(y*W+x)*4;
+    for(let c=0;c<3;c++)d[k+c]=(s[i0+c]*(1-fx)+s[i0+4+c]*fx)*(1-fy)+(s[i2+c]*(1-fx)+s[i2+4+c]*fx)*fy;
+    d[k+3]=255}}
+  ox.putImageData(im,0,0);return o}
+
+/* ---------- tự nhận 4 góc ---------- */
+function detect(c){
+  const W=c.width,H=c.height,s=Math.min(1,320/Math.max(W,H)),w=Math.round(W*s),h=Math.round(H*s),N=w*h;
+  const t=mk(w,h),tx=t.getContext('2d');tx.drawImage(c,0,0,w,h);const d=tx.getImageData(0,0,w,h).data;
+  const g=new Uint8Array(N),hist=new Array(256).fill(0);
+  for(let i=0;i<N;i++){const v=(d[i*4]*.299+d[i*4+1]*.587+d[i*4+2]*.114)|0;g[i]=v;hist[v]++}
+  let sum=0;for(let i=0;i<256;i++)sum+=i*hist[i];let sB=0,wB=0,best=0,th=128;
+  for(let i=0;i<256;i++){wB+=hist[i];if(!wB)continue;const wF=N-wB;if(!wF)break;sB+=i*hist[i];const mB=sB/wB,mF=(sum-sB)/wF,b=wB*wF*(mB-mF)*(mB-mF);if(b>best){best=b;th=i}}
+  const lab=new Int32Array(N),st=new Int32Array(N);let bestL=0,bestN=0,L=0;
+  for(let i=0;i<N;i++){if(g[i]<=th||lab[i])continue;L++;let sp=0,n=0;st[sp++]=i;lab[i]=L;
+    while(sp){const p=st[--sp];n++;const x=p%w;
+      for(const q of [x>0?p-1:-1,x<w-1?p+1:-1,p-w,p+w]){if(q<0||q>=N||lab[q]||g[q]<=th)continue;lab[q]=L;st[sp++]=q}}
+    if(n>bestN){bestN=n;bestL=L}}
+  if(bestN<N*.08){const r=[[W*.04,H*.04],[W*.96,H*.04],[W*.96,H*.96],[W*.04,H*.96]];r.none=true;return r}
+  let tl,tr,br,bl,a=1e9,b2=-1e9,c2=-1e9,e2=-1e9;
+  for(let p=0;p<N;p++){if(lab[p]!==bestL)continue;const x=p%w,y=(p-x)/w,s1=x+y,s2=x-y;
+    if(s1<a){a=s1;tl=[x,y]}if(s1>b2){b2=s1;br=[x,y]}if(s2>c2){c2=s2;tr=[x,y]}if(-s2>e2){e2=-s2;bl=[x,y]}}
+  return[tl,tr,br,bl].map(([x,y])=>[Math.min(W,(x+.5)/s),Math.min(H,(y+.5)/s)])}
+
+/* ---------- bộ lọc ---------- */
+function sep(d,w,h,r,mx){const t=new Float32Array(d.length),o=new Float32Array(d.length);
+  const pass=(s,dst,hz)=>{for(let y=0;y<h;y++)for(let x=0;x<w;x++)for(let c=0;c<3;c++){let a=0,n=0;for(let k=-r;k<=r;k++){const xx=hz?x+k:x,yy=hz?y:y+k;if(xx<0||yy<0||xx>=w||yy>=h)continue;const v=s[(yy*w+xx)*4+c];if(mx){if(v>a)a=v}else a+=v;n++}dst[(y*w+x)*4+c]=mx?a:a/n}};
+  pass(d,t,1);pass(t,o,0);return o}
+function bgMap(c){
+  const w=c.width,h=c.height,a=mk(w/3,h/3);a.getContext('2d').drawImage(c,0,0,a.width,a.height);
+  const b=mk(Math.max(8,w/12),Math.max(8,h/12)),bx=b.getContext('2d');bx.drawImage(a,0,0,b.width,b.height);
+  const im=bx.getImageData(0,0,b.width,b.height);let d=sep(im.data,b.width,b.height,2,1);d=sep(d,b.width,b.height,2,0);d=sep(d,b.width,b.height,2,0);
+  for(let i=0;i<d.length;i+=4){im.data[i]=d[i];im.data[i+1]=d[i+1];im.data[i+2]=d[i+2];im.data[i+3]=255}
+  bx.putImageData(im,0,0);const f=mk(w,h),fx=f.getContext('2d');fx.imageSmoothingQuality='high';fx.drawImage(b,0,0,w,h);
+  return fx.getImageData(0,0,w,h).data}
+/* xoá ngón tay, lỗ ghim, vết bẩn chạm hoặc nằm sát mép */
+function cleanEdges(d,w,h,bg,sh){
+  const N=w*h,band=Math.round(Math.min(w,h)*.13),b2=Math.round(Math.min(w,h)*.05),m=new Uint8Array(N),f=new Uint8Array(N);
+  const inB=(x,y,b)=>x<b||y<b||x>=w-b||y>=h-b;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(!inB(x,y,band))continue;const p=y*w+x,i=p*4,r=d[i],g=d[i+1],b=d[i+2],l=r*.299+g*.587+b*.114;
+    const pl=sh?248:(bg[i]*.299+bg[i+1]*.587+bg[i+2]*.114);
+    const skin=r>90&&g>40&&b>20&&r-g>12&&r-b>14&&r-g<120&&l<pl*.99;
+    if(skin||l<pl*.8)m[p]=1}
+  const st=new Int32Array(N);let sp=0;
+  for(let x=0;x<w;x++)for(const y of[0,1,h-2,h-1]){const p=y*w+x;if(m[p]&&!f[p]){f[p]=1;st[sp++]=p}}
+  for(let y=0;y<h;y++)for(const x of[0,1,w-2,w-1]){const p=y*w+x;if(m[p]&&!f[p]){f[p]=1;st[sp++]=p}}
+  while(sp){const p=st[--sp],x=p%w;for(const q of[x>0?p-1:-1,x<w-1?p+1:-1,p-w,p+w]){if(q<0||q>=N||f[q]||!m[q])continue;f[q]=1;st[sp++]=q}}
+  const seen=new Uint8Array(N),comp=[];
+  for(let p=0;p<N;p++){if(!m[p]||f[p]||seen[p])continue;const x0=p%w,y0=(p-x0)/w;if(!inB(x0,y0,b2))continue;
+    comp.length=0;sp=0;st[sp++]=p;seen[p]=1;let ok=true;
+    while(sp){const q=st[--sp],x=q%w,y=(q-x)/w;comp.push(q);if(!inB(x,y,b2)||comp.length>b2*b2*.5)ok=false;
+      for(const r of[x>0?q-1:-1,x<w-1?q+1:-1,q-w,q+w]){if(r<0||r>=N||seen[r]||!m[r])continue;seen[r]=1;st[sp++]=r}}
+    if(ok)for(const q of comp)f[q]=1}
+  for(let p=0;p<N;p++){if(!f[p])continue;for(const q of[p,p-1,p+1,p-w,p+w,p-2,p+2,p-2*w,p+2*w,p-3,p+3,p-3*w,p+3*w]){if(q<0||q>=N)continue;const i=q*4;d[i]=sh?248:bg[i];d[i+1]=sh?248:bg[i+1];d[i+2]=sh?248:bg[i+2]}}}
+function filt(o,p,mode){
+  const w=o.width,h=o.height,x=o.getContext('2d'),im=x.getImageData(0,0,w,h),d=im.data;
+  const sh=p.shadow,bw=mode==='bw',bg=(sh||bw||p.clean)?bgMap(o):null;
+  if(sh)for(let i=0;i<d.length;i+=4){d[i]=d[i]*248/Math.max(bg[i],40);d[i+1]=d[i+1]*248/Math.max(bg[i+1],40);d[i+2]=d[i+2]*248/Math.max(bg[i+2],40)}
+  if(p.clean)cleanEdges(d,w,h,bg,sh);
+  const c=p.contrast*2.55,cf=(259*(c+255))/(255*(259-c)),br=p.bright*1.5,adj=p.contrast||p.bright;
+  for(let i=0;i<d.length;i+=4){let r=d[i],g=d[i+1],b=d[i+2];
+    if(mode==='gray'){r=g=b=r*.299+g*.587+b*.114}
+    else if(bw){let l=r*.299+g*.587+b*.114;if(!sh)l=l*248/Math.max(bg[i]*.299+bg[i+1]*.587+bg[i+2]*.114,40);r=g=b=(l-165)*4.2}
+    else if(mode==='color'){const m=(r+g+b)/3;r=(m+(r-m)*1.35-128)*1.12+132;g=(m+(g-m)*1.35-128)*1.12+132;b=(m+(b-m)*1.35-128)*1.12+132}
+    if(adj){r=cf*(r-128)+128+br;g=cf*(g-128)+128+br;b=cf*(b-128)+128+br}
+    d[i]=r;d[i+1]=g;d[i+2]=b}
+  x.putImageData(im,0,0)}
+
+function proc(p,max,mode){
+  const q=p.corners,dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);let W,H,x0=0,y0=0,o;
+  if(p.flat){W=Math.max(dist(q[0],q[1]),dist(q[3],q[2]));H=Math.max(dist(q[0],q[3]),dist(q[1],q[2]))}
+  else{const xs=q.map(v=>v[0]),ys=q.map(v=>v[1]);x0=Math.max(0,Math.min(...xs));y0=Math.max(0,Math.min(...ys));W=Math.min(p.src.width,Math.max(...xs))-x0;H=Math.min(p.src.height,Math.max(...ys))-y0}
+  W=Math.max(W,4);H=Math.max(H,4);const f=Math.min(1,(max||1800)/Math.max(W,H));
+  if(p.flat)o=warp(p.sd,q,W*f,H*f);else{o=mk(W*f,H*f);o.getContext('2d').drawImage(p.src,x0,y0,W,H,0,0,o.width,o.height)}
+  const r=((p.rot%360)+360)%360;
+  if(r){const sw=r%180?o.height:o.width,sh=r%180?o.width:o.height,n=mk(sw,sh),nx=n.getContext('2d');nx.translate(sw/2,sh/2);nx.rotate(r*Math.PI/180);nx.drawImage(o,-o.width/2,-o.height/2);o=n}
+  filt(o,p,mode||p.mode);return o}
+
+/* ghép chữ ký, con dấu, dấu chìm */
+function markBox(p,m){const W=p.out.width,H=p.out.height,w=m.w*W,h=w*m.c.height/m.c.width;return[m.x*W-w/2,m.y*H-h/2,w,h]}
+function compose(p){
+  const o=p.out,c=mk(o.width,o.height),x=c.getContext('2d');x.drawImage(o,0,0);
+  for(const m of p.marks){const[a,b,w,h]=markBox(p,m);x.drawImage(m.c,a,b,w,h)}
+  if(S.wm.t.trim()){const W=c.width,H=c.height,fs=Math.round(W/16);x.save();x.globalAlpha=S.wm.o/100;x.fillStyle='#5a6478';x.font=`700 ${fs}px "Be Vietnam Pro",Arial,sans-serif`;x.textAlign='center';x.translate(W/2,H/2);x.rotate(-Math.PI/6);
+    const D=Math.hypot(W,H),tw=x.measureText(S.wm.t).width+fs*2;for(let yy=-D/2;yy<D/2;yy+=fs*4)for(let xx=-D/2+((yy/(fs*4))&1?tw/2:0);xx<D/2;xx+=tw)x.fillText(S.wm.t,xx,yy);x.restore()}
+  return c}
+function recompose(p){p.final=compose(p);const t=mk(160,160*p.final.height/p.final.width);t.getContext('2d').drawImage(p.final,0,0,t.width,t.height);p.thumb=t.toDataURL('image/jpeg',.75)}
+function run(p){p.out=proc(p);p.data=p.data||null;recompose(p)}
+function later(fn){$('busy').textContent='Đang xử lý…';setTimeout(()=>{try{fn()}catch(e){toast('Lỗi xử lý ảnh')}$('busy').textContent='';render()},30)}
+
+/* ---------- trang ---------- */
+function addCanvas(c,name,o){
+  const p={id:++uid,name,src:c,sd:c.getContext('2d').getImageData(0,0,c.width,c.height),auto:true,flat:true,shadow:true,clean:false,mode:'color',bright:0,contrast:0,rot:0,marks:[],text:'',data:null,...(o||{})};
+  p.det=detect(c);p.corners=p.auto?p.det.map(v=>v.slice()):[[0,0],[c.width,0],[c.width,c.height],[0,c.height]];run(p);return p}
+function loadFile(f){return new Promise((res,rej)=>{const u=URL.createObjectURL(f),i=new Image();
+  i.onload=()=>{const s=Math.min(1,2000/Math.max(i.naturalWidth,i.naturalHeight)),c=mk(i.naturalWidth*s,i.naturalHeight*s);c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c)};
+  i.onerror=()=>{URL.revokeObjectURL(u);rej()};i.src=u})}
+async function addFiles(fs){
+  const list=[...fs].filter(f=>/^image\//.test(f.type));if(!list.length)return toast('Hãy chọn file ảnh (JPG, PNG…)');
+  $('busy').textContent='Đang thêm '+list.length+' ảnh…';
+  for(const f of list){try{const c=await loadFile(f);await wait(10);S.pages.push(addCanvas(c,f.name));S.cur=S.pages.length-1;S.sel=-1;render()}catch(e){toast('Không đọc được ảnh '+f.name)}}
+  $('busy').textContent='';return list.length}
+
+/* ---------- giao diện ---------- */
+$('modes').innerHTML=MODES.map(([k,n])=>`<button class="md" data-m="${k}"><canvas width="120" height="160"></canvas>${n}</button>`).join('');
+function render(){
+  const p=cur();$('pc').textContent=S.pages.length;
+  $('plist').innerHTML=S.pages.map((q,i)=>`<div class="pg${i===S.cur?' on':''}" data-i="${i}"><img src="${q.thumb}" alt="Trang ${i+1}"><span>${String(i+1).padStart(2,'0')}</span><div class="pb"><button data-a="up" aria-label="Lên">↑</button><button data-a="dn" aria-label="Xuống">↓</button><button data-a="del" aria-label="Xoá">×</button></div></div>`).join('');
+  renderData();
+  if(!p){clearViews();return}
+  $('smpTag').hidden=p.name!=='mau';
+  const o=$('cO');o.width=p.src.width;o.height=p.src.height;o.getContext('2d').drawImage(p.src,0,0);
+  drawR();drawOv();
+  $('tAuto').checked=p.auto;$('tFlat').checked=p.flat;$('tShadow').checked=p.shadow;$('tClean').checked=p.clean;
+  $('rB').value=p.bright;$('oB').textContent=p.bright;$('rC').value=p.contrast;$('oC').textContent=p.contrast;
+  $('bEditT').textContent=S.edit?'Xong':'Chỉnh 4 góc';$('edHint').textContent=S.edit?'Kéo các chấm tròn tới đúng 4 góc tờ giấy, thả tay để cập nhật bản scan.':'Bấm “Chỉnh 4 góc” nếu khung tự nhận chưa khớp mép giấy.';
+  document.querySelectorAll('.md').forEach(b=>b.classList.toggle('on',b.dataset.m===p.mode));
+  clearTimeout(render.t);render.t=setTimeout(previews,60)}
+function drawR(){const p=cur(),r=$('cR');if(!p)return;r.width=p.final.width;r.height=p.final.height;const x=r.getContext('2d');x.drawImage(p.final,0,0);
+  const m=p.marks[S.sel];if(m){const[a,b,w,h]=markBox(p,m);x.setLineDash([12,8]);x.lineWidth=Math.max(2,r.width/300);x.strokeStyle='#1d5cff';x.strokeRect(a,b,w,h)}
+  r.style.touchAction=p.marks.length?'none':'auto';r.style.cursor=p.marks.length?'move':'default';
+  $('mkHint').hidden=!p.marks.length;$('mkBox').hidden=!m;if(m){$('rM').value=Math.round(m.w*100);$('oM').textContent=Math.round(m.w*100)}}
+function previews(){const p=cur();if(!p)return;document.querySelectorAll('.md').forEach(b=>{const c=b.querySelector('canvas'),o=proc(p,200,b.dataset.m);c.width=o.width;c.height=o.height;c.getContext('2d').drawImage(o,0,0)})}
+function drawOv(){
+  const p=cur(),v=$('ov');if(!p)return;const w=p.src.width,h=p.src.height,R=Math.max(w,h)*(S.edit?.022:.012),q=p.corners;
+  v.setAttribute('viewBox',`0 0 ${w} ${h}`);v.style.pointerEvents=S.edit?'auto':'none';
+  const pts=q.map(c=>c.join(',')).join(' '),sw=Math.max(w,h)*.004;
+  v.innerHTML=`<polygon points="${pts}" fill="rgba(45,200,230,.12)" stroke="#2bd0e6" stroke-width="${sw}"/>`+q.map((c,i)=>`<circle data-k="${i}" cx="${c[0]}" cy="${c[1]}" r="${R*2.2}" fill="transparent" style="cursor:grab"/><circle cx="${c[0]}" cy="${c[1]}" r="${R}" fill="#fff" stroke="${S.edit?'#1d5cff':'#2bd0e6'}" stroke-width="${sw}" pointer-events="none"/>`).join('')}
+function clearViews(){for(const id of['cO','cR']){const c=$(id);c.width=600;c.height=800;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,600,800);x.fillStyle='#8792a8';x.font='26px "Be Vietnam Pro",sans-serif';x.textAlign='center';x.fillText('Thêm ảnh để bắt đầu',300,400)}$('ov').innerHTML='';$('mkBox').hidden=true;$('mkHint').hidden=true}
+
+/* kéo 4 góc */
+const ov=$('ov');
+ov.addEventListener('pointerdown',e=>{if(!S.edit||e.target.dataset.k==null)return;drag=+e.target.dataset.k;ov.setPointerCapture(e.pointerId);e.preventDefault()});
+ov.addEventListener('pointermove',e=>{if(drag<0)return;const p=cur(),r=ov.getBoundingClientRect();
+  p.corners[drag]=[Math.max(0,Math.min(p.src.width,(e.clientX-r.left)/r.width*p.src.width)),Math.max(0,Math.min(p.src.height,(e.clientY-r.top)/r.height*p.src.height))];drawOv()});
+const up=()=>{if(drag<0)return;drag=-1;const p=cur();p.auto=false;later(()=>run(p))};
+ov.addEventListener('pointerup',up);ov.addEventListener('pointercancel',up);
+
+/* kéo chữ ký trên bản scan */
+const cR=$('cR');
+const nxy=e=>{const r=cR.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
+cR.addEventListener('pointerdown',e=>{const p=cur();if(!p||!p.marks.length)return;const[x,y]=nxy(e),W=p.out.width,H=p.out.height;let hit=-1;
+  p.marks.forEach((m,i)=>{const[a,b,w,h]=markBox(p,m);if(x*W>=a&&x*W<=a+w&&y*H>=b&&y*H<=b+h)hit=i});
+  S.sel=hit;if(hit>=0){mdrag={dx:x-p.marks[hit].x,dy:y-p.marks[hit].y};cR.setPointerCapture(e.pointerId);e.preventDefault()}drawR()});
+cR.addEventListener('pointermove',e=>{if(!mdrag)return;const p=cur(),m=p.marks[S.sel],[x,y]=nxy(e);m.x=Math.max(0,Math.min(1,x-mdrag.dx));m.y=Math.max(0,Math.min(1,y-mdrag.dy));p.final=compose(p);drawR()});
+const mup=()=>{if(!mdrag)return;mdrag=null;recompose(cur());render()};cR.addEventListener('pointerup',mup);cR.addEventListener('pointercancel',mup);
+$('rM').addEventListener('input',e=>{const p=cur(),m=p&&p.marks[S.sel];if(!m)return;m.w=e.target.value/100;$('oM').textContent=e.target.value;p.final=compose(p);drawR()});
+$('rM').addEventListener('change',()=>{const p=cur();if(p){recompose(p);render()}});
+$('bMDel').onclick=()=>{const p=cur();if(!p||S.sel<0)return;p.marks.splice(S.sel,1);S.sel=-1;recompose(p);render()};
+
+$('plist').addEventListener('click',e=>{const el=e.target.closest('.pg');if(!el)return;const i=+el.dataset.i,a=e.target.dataset.a;
+  if(a==='up'&&i>0){[S.pages[i-1],S.pages[i]]=[S.pages[i],S.pages[i-1]];S.cur=i-1}
+  else if(a==='dn'&&i<S.pages.length-1){[S.pages[i+1],S.pages[i]]=[S.pages[i],S.pages[i+1]];S.cur=i+1}
+  else if(a==='del'){S.pages.splice(i,1);S.cur=Math.min(i,S.pages.length-1);toast('Đã xoá trang')}
+  else S.cur=i;S.sel=-1;render()});
+
+$('modes').addEventListener('click',e=>{const b=e.target.closest('.md'),p=cur();if(!b||!p)return;p.mode=b.dataset.m;later(()=>run(p))});
+$('tAuto').addEventListener('change',e=>{const p=cur();if(!p)return;p.auto=e.target.checked;const w=p.src.width,h=p.src.height;p.corners=p.auto?p.det.map(v=>v.slice()):[[0,0],[w,0],[w,h],[0,h]];later(()=>run(p))});
+for(const[id,k]of[['tFlat','flat'],['tShadow','shadow'],['tClean','clean']])$(id).addEventListener('change',e=>{const p=cur();if(!p)return;p[k]=e.target.checked;later(()=>run(p))});
+for(const[k,o,f]of[['rB','oB','bright'],['rC','oC','contrast']]){$(k).addEventListener('input',e=>{$(o).textContent=e.target.value});$(k).addEventListener('change',e=>{const p=cur();if(!p)return;p[f]=+e.target.value;later(()=>run(p))})}
+$('bEdit').onclick=()=>{if(!cur())return;S.edit=!S.edit;render()};
+$('bRL').onclick=()=>{const p=cur();if(p){p.rot-=90;later(()=>run(p))}};
+$('bRR').onclick=()=>{const p=cur();if(p){p.rot+=90;later(()=>run(p))}};
+$('bAll').onclick=()=>{const p=cur();if(!p)return;later(()=>{for(const q of S.pages){if(q===p)continue;Object.assign(q,{mode:p.mode,flat:p.flat,shadow:p.shadow,clean:p.clean,bright:p.bright,contrast:p.contrast});run(q)}toast('Đã áp dụng cho '+S.pages.length+' trang')})};
+$('fAdd').onchange=e=>{addFiles(e.target.files).then(n=>n&&toast('Đã thêm '+n+' trang'));e.target.value=''};
+const cam=e=>{addFiles(e.target.files).then(n=>{if(n){S.burst+=n;$('burstN').textContent='Đã chụp '+S.burst+' trang';$('burst').hidden=false}});e.target.value=''};
+$('fCam').onchange=cam;$('fCam2').onchange=cam;$('bBurstX').onclick=()=>{$('burst').hidden=true;S.burst=0;toast('Đã xong phiên chụp liên tục')};
+let dc=0;addEventListener('dragenter',e=>{e.preventDefault();dc++;$('drop').classList.add('on')});addEventListener('dragleave',()=>{if(--dc<=0){dc=0;$('drop').classList.remove('on')}});
+addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();dc=0;$('drop').classList.remove('on');addFiles(e.dataTransfer.files)});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;for(const x of $('tabs').children){x.classList.toggle('on',x===b);$(x.dataset.v).hidden=x!==b}if(b.dataset.v==='vLib')renderLib()});
+
+/* dấu chìm */
+let wmT;$('wmT').addEventListener('input',e=>{S.wm.t=e.target.value;clearTimeout(wmT);wmT=setTimeout(()=>{S.pages.forEach(recompose);render()},250)});
+$('rW').addEventListener('input',e=>{S.wm.o=+e.target.value;$('oW').textContent=e.target.value});$('rW').addEventListener('change',()=>{S.pages.forEach(recompose);render()});
+
+/* ---------- chữ ký & con dấu ---------- */
+const pad=$('pad'),px=pad.getContext('2d');let ink='#1d3fa8',drawing=null,padUsed=false;
+function padClear(){px.clearRect(0,0,pad.width,pad.height);padUsed=false}
+const pp=e=>{const r=pad.getBoundingClientRect();return[(e.clientX-r.left)/r.width*pad.width,(e.clientY-r.top)/r.height*pad.height]};
+pad.addEventListener('pointerdown',e=>{drawing=pp(e);pad.setPointerCapture(e.pointerId);padUsed=true;e.preventDefault()});
+pad.addEventListener('pointermove',e=>{if(!drawing)return;const p=pp(e),pr=e.pressure&&e.pointerType==='pen'?e.pressure:.5;px.strokeStyle=ink;px.lineCap=px.lineJoin='round';px.lineWidth=4+pr*6;px.beginPath();px.moveTo(...drawing);px.lineTo(...p);px.stroke();drawing=p});
+pad.addEventListener('pointerup',()=>{drawing=null});pad.addEventListener('pointercancel',()=>{drawing=null});
+$('pens').addEventListener('click',e=>{const b=e.target.closest('.pen');if(!b)return;ink=b.dataset.c;document.querySelectorAll('.pen').forEach(x=>x.classList.toggle('on',x===b))});
+$('bPadClr').onclick=padClear;$('bSig').onclick=()=>{if(!cur())return toast('Chưa có trang nào');padClear();$('mSig').hidden=false};$('bSigX').onclick=()=>{$('mSig').hidden=true};
+function trim(c){const x=c.getContext('2d'),d=x.getImageData(0,0,c.width,c.height).data;let a=c.width,b=c.height,e=0,f=0;
+  for(let y=0;y<c.height;y++)for(let X=0;X<c.width;X++)if(d[(y*c.width+X)*4+3]>10){if(X<a)a=X;if(X>e)e=X;if(y<b)b=y;if(y>f)f=y}
+  if(e<a)return null;const o=mk(e-a+9,f-b+9);o.getContext('2d').drawImage(c,a-4,b-4,o.width,o.height,0,0,o.width,o.height);return o}
+function addMark(c,w){const p=cur(),t=trim(c);if(!t)return toast('Chưa có nét ký nào');p.marks.push({c:t,x:.72,y:.86,w});S.sel=p.marks.length-1;recompose(p);render();$('mSig').hidden=true;toast('Kéo chữ ký tới vị trí cần đặt')}
+$('bSigOk').onclick=()=>{if(!padUsed)return toast('Hãy ký vào khung trước');addMark(pad,.3)};
+$('fStamp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const c=await loadFile(f),x=c.getContext('2d'),im=x.getImageData(0,0,c.width,c.height),d=im.data;
+  for(let i=0;i<d.length;i+=4){const l=d[i]*.299+d[i+1]*.587+d[i+2]*.114,mx=Math.max(d[i],d[i+1],d[i+2]),mn=Math.min(d[i],d[i+1],d[i+2]);const a=Math.max(0,Math.min(1,(225-l)/70+(mx-mn)/90));d[i+3]=a*255}
+  x.putImageData(im,0,0);addMark(c,.28)}catch(err){toast('Không đọc được ảnh con dấu')}};
+
+/* ---------- ghép CCCD 2 mặt ---------- */
+$('bID').onclick=()=>{if(S.pages.length<2||S.cur>=S.pages.length-1)return info('Ghép CCCD 2 mặt','<p>Thêm 2 ảnh: mặt trước rồi mặt sau. Chọn trang mặt trước (trang ngay sau nó phải là mặt sau), rồi bấm lại nút này.</p><p class="hint">Mỗi mặt được in đúng kích thước thật 85,6 × 54 mm trên một tờ A4, sẵn sàng in hoặc nộp hồ sơ.</p>');
+  const a=S.pages[S.cur],b=S.pages[S.cur+1];later(()=>{const A=mk(1240,1754),x=A.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,1240,1754);
+    const cw=506,ch=319;[[a,240],[b,240+ch+130]].forEach(([p,y])=>{let s=p.final;if(s.height>s.width){const n=mk(s.height,s.width),nx=n.getContext('2d');nx.translate(n.width/2,n.height/2);nx.rotate(-Math.PI/2);nx.drawImage(s,-s.width/2,-s.height/2);s=n}
+      x.drawImage(s,(1240-cw)/2,y,cw,ch);x.strokeStyle='#ccc';x.lineWidth=1;x.strokeRect((1240-cw)/2,y,cw,ch)});
+    const np=addCanvas(A,'cccd',{auto:false,flat:false,shadow:false,mode:'orig',kind:'id'});S.pages.splice(S.cur+2,0,np);S.cur+=2;toast('Đã tạo trang A4 ghép CCCD 2 mặt')})};
+
+/* ---------- quét QR / mã vạch ---------- */
+$('bQR').onclick=async()=>{const p=cur();if(!p)return toast('Chưa có trang nào');$('busy').textContent='Đang tìm mã…';const found=[];
+  const srcs=[p.src,p.final];
+  try{if('BarcodeDetector' in window){const bd=new BarcodeDetector();for(const c of srcs){for(const r of await bd.detect(c))found.push([r.format,r.rawValue])}}}catch(e){}
+  if(!found.length){try{const jsQR=await lib('lib/jsQR.js','jsQR');for(const c of srcs){const s=Math.min(1,1400/Math.max(c.width,c.height)),t=mk(c.width*s,c.height*s),tx=t.getContext('2d');tx.drawImage(c,0,0,t.width,t.height);const r=jsQR(tx.getImageData(0,0,t.width,t.height).data,t.width,t.height);if(r)found.push(['QR',r.data])}}catch(e){}}
+  if(!found.length){try{const Z=await lib('lib/zxing.min.js','ZXing');for(const c of srcs){const s=Math.min(1,1600/Math.max(c.width,c.height)),t=mk(c.width*s,c.height*s),tx=t.getContext('2d');tx.drawImage(c,0,0,t.width,t.height);const d=tx.getImageData(0,0,t.width,t.height).data,l=new Uint8ClampedArray(t.width*t.height);for(let i=0;i<l.length;i++)l[i]=d[i*4]*.299+d[i*4+1]*.587+d[i*4+2]*.114;
+    try{const rd=new Z.MultiFormatReader(),h=new Map();h.set(Z.DecodeHintType.TRY_HARDER,true);rd.setHints(h);const r=rd.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.RGBLuminanceSource(l,t.width,t.height))));found.push([Z.BarcodeFormat[r.getBarcodeFormat()]||'Mã vạch',r.getText()]);break}catch(e){}}}catch(e){}}
+  $('busy').textContent='';const uniq=[...new Map(found.map(f=>[f[1],f])).values()];
+  if(!uniq.length)return info('Không tìm thấy mã','<p>Không thấy mã QR hay mã vạch trong trang này. Thử chụp gần hơn, đủ sáng và để mã nằm phẳng.</p>');
+  info('Tìm thấy '+uniq.length+' mã',uniq.map(([f,v],i)=>`<div class="code"><small>${esc(f)}</small>${/^https:\/\//i.test(v)?`<a href="${esc(v)}" target="_blank" rel="noopener">${esc(v)}</a>`:esc(v)}<div class="mf"><button class="btn" data-cp="${i}">Sao chép</button></div></div>`).join(''));
+  $('miB').onclick=async e=>{const b=e.target.closest('[data-cp]');if(!b)return;try{await navigator.clipboard.writeText(uniq[+b.dataset.cp][1]);toast('Đã sao chép')}catch(err){toast('Không sao chép được')}}};
+
+/* ---------- đọc dữ liệu chứng từ ---------- */
+const FIELDS=[['loai','Loại'],['so','Số'],['ngay','Ngày'],['doi_tac','Đối tác'],['noi_dung','Nội dung'],['so_tien','Số tiền'],['ma_so_thue','MST']];
+const blobOf=(c,q)=>new Promise(r=>c.toBlob(r,'image/jpeg',q||.9));
+async function readData(p){const v=await S.smp.json('Đọc chứng từ trong ảnh (hoá đơn, phiếu thu, phiếu chi, biên lai, hợp đồng, giấy tờ…). Trả về DUY NHẤT một đối tượng JSON dạng {"loai":"","so":"","ngay":"dd/mm/yyyy","doi_tac":"","dia_chi":"","noi_dung":"","so_tien":0,"ma_so_thue":"","ghi_chu":""}. "loai": tên loại chứng từ như in trên giấy (vd "Phiếu thu"). "doi_tac": người hoặc đơn vị nộp tiền, bán hàng hoặc khách hàng. "so_tien": số tổng cộng, kiểu number, không có dấu chấm phân cách; không có thì null. Trường nào không có để chuỗi rỗng. Giữ nguyên dấu tiếng Việt.',{images:[await blobOf(p.out)]});
+  const o={};for(const[k]of[...FIELDS,['dia_chi'],['ghi_chu']]){const x=v&&v[k];o[k]=k==='so_tien'?(typeof x==='number'?x:(x?Number(String(x).replace(/[^\d]/g,''))||null:null)):String(x??'').slice(0,300)}p.data=o;return o}
+async function readOne(p,i){$('busy').textContent='Đang đọc dữ liệu trang '+(i+1)+'…';try{await readData(p)}catch(e){toast(e&&e.code==='rate_limited'?'Đang quá tải, thử lại sau':'Không đọc được dữ liệu trang '+(i+1));if(e&&e.code==='not_granted')hideAI();throw e}finally{$('busy').textContent=''}}
+$('bRead').onclick=async()=>{const p=cur();if(!p)return;try{await readOne(p,S.cur);renderData();info('Dữ liệu trang '+(S.cur+1),'<table>'+FIELDS.map(([k,n])=>`<tr><th>${n}</th><td>${esc(fmt(k,p.data[k]))}</td></tr>`).join('')+'</table><p class="hint">Xem và sửa ở thẻ “Dữ liệu chứng từ”.</p>')}catch(e){}};
+$('bReadAll').onclick=async()=>{for(let i=0;i<S.pages.length;i++){try{await readOne(S.pages[i],i);renderData()}catch(e){break}}toast('Đã đọc xong')};
+const fmt=(k,v)=>k==='so_tien'&&typeof v==='number'?v.toLocaleString('vi-VN'):(v??'');
+function renderData(){const rows=S.pages.map((p,i)=>[p,i]).filter(([p])=>p.data);$('nData').textContent=rows.length;
+  $('tb').innerHTML=rows.length?rows.map(([p,i])=>`<tr data-i="${i}"><td>${i+1}</td>${FIELDS.map(([k])=>`<td contenteditable="true" data-k="${k}"${k==='so_tien'?' class="num"':''}>${esc(fmt(k,p.data[k]))}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="8" class="empty">Chưa có dữ liệu. Bấm “Đọc dữ liệu chứng từ” ở thẻ Scan hoặc “Đọc tất cả trang”.</td></tr>`}
+$('tb').addEventListener('focusout',e=>{const td=e.target.closest('td[data-k]');if(!td)return;const p=S.pages[+td.parentNode.dataset.i],k=td.dataset.k,t=td.textContent.trim();p.data[k]=k==='so_tien'?(Number(t.replace(/[^\d]/g,''))||null):t});
+const tableRows=()=>S.pages.map((p,i)=>[p,i]).filter(([p])=>p.data).map(([p,i])=>({'Trang':i+1,...Object.fromEntries([...FIELDS,['dia_chi','Địa chỉ'],['ghi_chu','Ghi chú']].map(([k,n])=>[n,p.data[k]??'']))}));
+$('bCopyT').onclick=async()=>{const r=tableRows();if(!r.length)return toast('Chưa có dữ liệu');const h=Object.keys(r[0]);try{await navigator.clipboard.writeText([h.join('\t'),...r.map(o=>h.map(k=>String(o[k]).replace(/\s+/g,' ')).join('\t'))].join('\n'));toast('Đã sao chép, dán thẳng vào Excel hoặc Google Sheets')}catch(e){toast('Không sao chép được')}};
+$('bXls').onclick=async()=>{const r=tableRows();if(!r.length)return toast('Chưa có dữ liệu');try{const X=await lib('lib/xlsx.full.min.js','XLSX');const ws=X.utils.json_to_sheet(r);ws['!cols']=Object.keys(r[0]).map(k=>({wch:k==='Nội dung'||k==='Địa chỉ'?40:k==='Đối tác'?28:14}));const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'Chứng từ');
+  await save(new Blob([X.write(wb,{type:'array',bookType:'xlsx'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),fname('-du-lieu.xlsx'))}catch(e){toast('Không tạo được file Excel')}};
+
+/* ---------- tự đặt tên ---------- */
+$('bName').onclick=async()=>{const p=S.pages[0];if(!p)return;try{if(!p.data)await readOne(p,0)}catch(e){return}renderData();const d=p.data,m=String(d.ngay||'').match(/(\d{1,2})\D(\d{1,2})\D(\d{4})/);
+  const n=[d.loai,d.so,m?`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`:'',d.doi_tac].filter(Boolean).map(s=>plain(s).replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'')).filter(Boolean).join('_').slice(0,90);
+  if(!n)return toast('Không đủ thông tin để đặt tên');$('pName').value=n;toast('Đã đặt tên: '+n)};
+
+/* ---------- xuất file ---------- */
+const fname=ext=>((($('pName').value||'scan').replace(/[^\p{L}\p{N} _.-]/gu,'').trim())||'scan')+ext;
+async function save(blob,name){
+  if(S.dl){try{await S.dl.save({filename:name,data:blob});toast('Đã lưu '+name)}catch(e){toast('Chưa lưu được file'+(e&&e.message?': '+e.message:''))}return}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast('Đang tải '+name)}catch(e){toast('Trình duyệt chặn tải file')}}
+function buildPdf(pw){const J=window.jspdf&&window.jspdf.jsPDF;if(!J)throw new Error('lib');const size=$('pSize').value,ql=+$('pQual').value;let doc;
+  for(const p of S.pages){const o=p.final,w=o.width,h=o.height;let W,H;
+    if(size==='fit'){W=w*72/150;H=h*72/150}else{const b=size==='a4'?[595.28,841.89]:[612,792];[W,H]=w>h?[b[1],b[0]]:b}
+    const ori=W>H?'l':'p';if(!doc){const opt={unit:'pt',format:[W,H],orientation:ori};if(pw)opt.encryption={userPassword:pw,ownerPassword:pw,userPermissions:['print','copy']};doc=new J(opt)}else doc.addPage([W,H],ori);
+    const m=size==='fit'||p.kind==='id'?0:24,s=Math.min((W-2*m)/w,(H-2*m)/h),iw=w*s,ih=h*s;
+    doc.addImage(o.toDataURL('image/jpeg',ql),'JPEG',(W-iw)/2,(H-ih)/2,iw,ih)}
+  return doc.output('blob')}
+$('bJpg').onclick=async()=>{const p=cur();if(!p)return toast('Chưa có trang nào');save(await blobOf(p.final,+$('pQual').value),fname('-trang'+(S.cur+1)+'.jpg'))};
+$('bPdf').onclick=async()=>{if(!S.pages.length)return toast('Chưa có trang nào');$('busy').textContent='Đang tạo PDF…';await wait(30);
+  try{const b=buildPdf($('pPw').value);$('busy').textContent='';await save(b,fname('.pdf'));if($('pPw').value)toast('PDF đã có mật khẩu')}catch(e){$('busy').textContent='';toast(e.message==='lib'?'Thư viện PDF đang tải, thử lại sau giây lát':'Không tạo được PDF')}};
+
+/* ---------- in ấn ---------- */
+async function printBlob(blob,name){
+  if(window.NATIVE&&NATIVE.print){try{await NATIVE.print(blob,name)}catch(e){toast('Không mở được hộp thoại in'+(e&&e.message?': '+e.message:''))}return}
+  try{const f=document.createElement('iframe');f.style.cssText='position:fixed;width:0;height:0;border:0;right:0;bottom:0';f.src=URL.createObjectURL(blob);document.body.append(f);
+    f.onload=()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){toast('Trình duyệt chặn in, hãy xuất PDF rồi in')}setTimeout(()=>{URL.revokeObjectURL(f.src);f.remove()},60000)}}catch(e){toast('Không in được')}}
+$('bPrint').onclick=async()=>{if(!S.pages.length)return toast('Chưa có trang nào');$('busy').textContent='Đang chuẩn bị bản in…';await wait(30);
+  try{const b=buildPdf('');$('busy').textContent='';await printBlob(b,fname(''))}catch(e){$('busy').textContent='';toast(e.message==='lib'?'Thư viện PDF đang tải, thử lại sau giây lát':'Không tạo được bản in')}};
+
+/* ---------- trích xuất chữ ---------- */
+async function ocr(p,onText){const r=await S.smp('Đây là ảnh một trang tài liệu đã scan (thường là tiếng Việt). Hãy chép lại TOÀN BỘ chữ trong ảnh, giữ đúng dấu tiếng Việt và thứ tự dòng. Bảng thì viết mỗi hàng một dòng, các ô cách nhau bằng " | ". Chỉ trả về văn bản, không giải thích.',{images:[await blobOf(p.out)],onText});p.text=r.text;return r.text}
+$('bOcr').onclick=async()=>{const p=cur();if(!p||!S.smp)return;$('ocr').hidden=false;const t=$('ocrT');t.textContent='Đang đọc chữ trong trang '+(S.cur+1)+'…';
+  try{t.textContent=await ocr(p,({text})=>{t.textContent=text})}catch(e){t.textContent=e&&e.code==='rate_limited'?'Đang quá tải, vui lòng thử lại sau ít phút.':'Không trích xuất được chữ.';if(e&&e.code==='not_granted')hideAI()}};
+$('bOx').onclick=()=>{$('ocr').hidden=true};
+$('bCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('ocrT').textContent);toast('Đã sao chép')}catch(e){toast('Không sao chép được, hãy chọn và copy thủ công')}};
+$('bTxt').onclick=()=>save(new Blob([$('ocrT').textContent],{type:'text/plain;charset=utf-8'}),fname('.txt'));
+function hideAI(){S.smp=null;document.querySelectorAll('.ai').forEach(b=>b.hidden=true)}
+
+/* ---------- kho lưu ---------- */
+const now=new Date();$('pFolder').value='Tháng '+(now.getMonth()+1)+'/'+now.getFullYear();
+const col=()=>'data/users/'+S.uid;
+$('bSave').onclick=async()=>{if(!S.pages.length)return toast('Chưa có trang nào');if(!S.db||!S.as||!S.uid)return toast('Kho lưu chưa sẵn sàng');const b=$('bSave');b.disabled=true;
+  try{if($('tIdx').checked&&S.smp){for(let i=0;i<S.pages.length;i++){const p=S.pages[i];if(!p.text){$('busy').textContent='Đang đọc chữ trang '+(i+1)+'…';try{await ocr(p)}catch(e){break}}}}
+    $('busy').textContent='Đang lưu vào kho…';const pdf=await S.as.upload(new Blob([buildPdf('')],{type:'application/pdf'}));
+    const f=S.pages[0].final,t=mk(360,360*f.height/f.width);t.getContext('2d').drawImage(f,0,0,t.width,t.height);const th=await S.as.upload(await blobOf(t,.8));
+    const id=Date.now().toString(36)+Math.random().toString(36).slice(2,7),folder=$('pFolder').value.trim()||'Chưa phân loại';
+    const fields=S.pages.filter(p=>p.data).map(p=>FIELDS.map(([k])=>fmt(k,p.data[k])).join(' ')).join(' \n');
+    await S.db.doc(col()+'/'+id).set({title:fname(''),folder,pages:S.pages.length,pdf:pdf.id,thumb:th.id,size:pdf.sizeBytes||0,text:S.pages.map(p=>p.text||'').join('\n\n').slice(0,60000),fields:fields.slice(0,8000),created:Date.now()});
+    toast('Đã lưu vào thư mục “'+folder+'”')}catch(e){toast('Không lưu được vào kho'+(e&&e.message?': '+e.message:''))}finally{b.disabled=false;$('busy').textContent=''}};
+function renderLib(){const all=S.lib,folders=[...new Set(all.map(d=>d.folder))].sort();$('nLib').textContent=all.length;
+  $('folders').innerHTML=folders.map(f=>`<option value="${esc(f)}">`).join('');
+  $('chips').innerHTML=['',...folders].map(f=>`<button data-f="${esc(f)}" class="${f===S.folder?'on':''}">${f?esc(f):'Tất cả'} (${f?all.filter(d=>d.folder===f).length:all.length})</button>`).join('');
+  const q=plain($('q').value.trim().toLowerCase());
+  const list=all.filter(d=>(!S.folder||d.folder===S.folder)&&(!q||plain([d.title,d.folder,d.fields,d.text].join(' ').toLowerCase()).includes(q))).sort((a,b)=>b.created-a.created);
+  const snip=d=>{if(!q)return esc(String(d.fields||d.text||'').slice(0,140));const src=String(d.text||'')+' '+String(d.fields||''),i=plain(src.toLowerCase()).indexOf(q);if(i<0)return '';const s=Math.max(0,i-40);return esc(src.slice(s,i))+'<mark>'+esc(src.slice(i,i+q.length))+'</mark>'+esc(src.slice(i+q.length,i+q.length+80))};
+  $('lib').innerHTML=list.map(d=>`<article class="card doc" data-id="${esc(d.id)}"><img src="${esc(window.NATIVE?NATIVE.url(d.thumb):'/_blob/'+d.thumb)}" alt="" loading="lazy"><b>${esc(d.title)}</b><small>${esc(d.folder)} · ${d.pages|0} trang · ${new Date(d.created).toLocaleDateString('vi-VN')}</small><div class="snip">${snip(d)}</div><div class="r">${window.NATIVE?`<button class="btn pri" data-open="${esc(d.id)}">Mở / Gửi</button><button class="btn" data-print="${esc(d.id)}">In</button>`:`<a class="btn pri" href="/_blob/${esc(d.pdf)}" target="_blank" rel="noopener">Mở PDF</a>`}<button class="btn dan" data-del="${esc(d.id)}">Xoá</button></div></article>`).join('');
+  $('libMsg').hidden=!!list.length;if(!list.length)$('libMsg').textContent=all.length?'Không có tài liệu khớp tìm kiếm.':'Kho còn trống. Bấm “Lưu vào kho” ở thẻ Scan để lưu tập tài liệu đầu tiên.'}
+$('q').addEventListener('input',renderLib);
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.folder=b.dataset.f;renderLib()});
+$('lib').addEventListener('click',async e=>{const pr=e.target.closest('[data-print]');if(pr){const d=S.lib.find(x=>x.id===pr.dataset.print);const b=d&&await NATIVE.as.get(d.pdf);if(b)printBlob(b,d.title);else toast('Không tìm thấy file');return}const op=e.target.closest('[data-open]');if(op){const d=S.lib.find(x=>x.id===op.dataset.open);if(d){const b=await NATIVE.as.get(d.pdf);if(b)save(b,d.title+'.pdf');else toast('Không tìm thấy file')}return}const b=e.target.closest('[data-del]');if(!b)return;if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='Xoá hẳn?';setTimeout(()=>{b.dataset.ok='';b.textContent='Xoá'},3000);return}
+  const d=S.lib.find(x=>x.id===b.dataset.del);if(!d)return;try{await S.db.doc(col()+'/'+d.id).delete();for(const a of[d.pdf,d.thumb])S.as.delete(a).catch(()=>{});toast('Đã xoá “'+d.title+'”')}catch(err){toast('Không xoá được')}});
+
+/* ---------- kết nối nền tảng ---------- */
+function hook(n){if(window.NATIVE){const N=window.NATIVE;S.dl=N.dl;S.smp=N.smp;document.querySelectorAll('.ai').forEach(b=>b.hidden=false);S.db=N.db;S.as=N.as;S.uid='local';$('saveBox').hidden=false;N.db.collection(col()).onSnapshot(snap=>{S.lib=snap.docs.map(d=>({...d.data(),id:d.id}));renderLib()});return}const C=window.claude;if(!C||!C.use){if(n<6)setTimeout(()=>hook(n+1),800);else $('libMsg').textContent='Kho lưu chỉ dùng được khi mở ứng dụng trong Claude.';return}
+  C.use('downloads').then(d=>{S.dl=d}).catch(()=>{});
+  C.use('sample').then(async s=>{if(!s)return;try{const l=await s.limits();if(l&&l.images){S.smp=s;document.querySelectorAll('.ai').forEach(b=>b.hidden=false)}}catch(e){}}).catch(()=>{});
+  Promise.all([C.use('db'),C.use('user'),C.use('assets')]).then(async([db,u,as])=>{if(!db||!u||!as){$('libMsg').textContent='Kho lưu cần bạn đăng nhập và có quyền chỉnh sửa ứng dụng này.';return}
+    S.db=db;S.as=as;S.uid=await u.id();$('saveBox').hidden=false;const tm=setTimeout(()=>{$('libMsg').textContent='Kho đang tải chậm, kiểm tra kết nối mạng.'},10000);
+    db.collection(col()).onSnapshot(snap=>{clearTimeout(tm);S.lib=snap.docs.map(d=>({...d.data(),id:d.id}));renderLib()},err=>{clearTimeout(tm);$('libMsg').textContent='Không tải được kho.'})}).catch(()=>{$('libMsg').textContent='Không kết nối được kho lưu.'})}
+
+
+/* ---------- máy ảnh trực tiếp: chụp liên tục, tự chụp khi giữ yên ---------- */
+const camUI=document.createElement('div');camUI.id='camUI';camUI.hidden=true;
+camUI.innerHTML='<style>#camUI{position:fixed;inset:0;background:#000;z-index:20;display:flex;flex-direction:column}#camUI video{flex:1;min-height:0;width:100%;object-fit:contain}#camUI.flash video{opacity:.3}#camUI .ct{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;color:#fff;font-weight:600}#camUI .ct span:first-child{flex:1}#camUI .cb{display:flex;align-items:center;justify-content:space-between;padding:16px 20px calc(20px + env(safe-area-inset-bottom));color:#fff}#cShot{width:74px;height:74px;border-radius:50%;border:5px solid #fff;background:#fff3;cursor:pointer}#camUI .btn{background:#fff2;color:#fff;border-color:#fff8}#cThumb{width:56px;height:74px;object-fit:cover;border-radius:8px;background:#222}</style><div class="ct"><span id="cst">Đưa tài liệu vào khung…</span><span>Tự chụp</span><span class="sw"><input type="checkbox" id="cAuto" checked><i></i></span></div><video id="cv" playsinline muted autoplay></video><div class="cb"><img id="cThumb" alt=""><button id="cShot" aria-label="Chụp"></button><button class="btn" id="cX">Xong (<b id="cN">0</b>)</button></div>';
+document.body.append(camUI);
+let stream=null,ctimer=0,prev=null,stable=0,armed=true,shots=0;
+const parea=q=>Math.abs(q.reduce((a,p,i)=>{const n=q[(i+1)%4];return a+p[0]*n[1]-n[0]*p[1]},0))/2;
+async function openCam(){try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:2560},height:{ideal:1920}},audio:false})}catch(e){toast('Không mở được máy ảnh, dùng trình chụp của hệ thống');$('fCam').click();return}
+  $('cv').srcObject=stream;camUI.hidden=false;shots=0;$('cN').textContent='0';prev=null;stable=0;armed=true;ctimer=setInterval(tick,300)}
+function closeCam(){clearInterval(ctimer);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;camUI.hidden=true;render();if(shots)toast('Đã chụp '+shots+' trang')}
+function shoot(){const v=$('cv');if(!v.videoWidth)return;const s=Math.min(1,2000/Math.max(v.videoWidth,v.videoHeight)),c=mk(v.videoWidth*s,v.videoHeight*s);c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+  const p=addCanvas(c,'cam'+Date.now());S.pages.push(p);S.cur=S.pages.length-1;shots++;$('cN').textContent=shots;$('cThumb').src=p.thumb;camUI.classList.add('flash');setTimeout(()=>camUI.classList.remove('flash'),160);armed=false;stable=0}
+function tick(){const v=$('cv');if(!v.videoWidth)return;const t=mk(160,120),x=t.getContext('2d');x.drawImage(v,0,0,160,120);const d=x.getImageData(0,0,160,120).data;
+  let diff=255;const g=new Uint8Array(160*120);for(let i=0;i<g.length;i++)g[i]=d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11;if(prev){let s=0;for(let i=0;i<g.length;i+=3)s+=Math.abs(g[i]-prev[i]);diff=s/(g.length/3)}prev=g;
+  if(diff>16)armed=true;stable=diff<4?stable+1:0;
+  const q=detect(t),a=parea(q)/(160*120),doc=!q.none&&a>.15&&a<.995;
+  $('cst').textContent=!doc?'Đưa tài liệu vào khung…':!armed?'Đã chụp, lật sang trang tiếp':stable<4?'Giữ yên máy…':'Đang chụp…';
+  if($('cAuto').checked&&doc&&armed&&stable>=4)shoot()}
+$('cShot').onclick=shoot;$('cX').onclick=closeCam;
+$('fCam').parentNode.addEventListener('click',e=>{if(window.NATIVE&&NATIVE.isNative&&NATIVE.live&&e.target.id!=='fCam'){e.preventDefault();openCam()}});
+
+/* ---------- ảnh mẫu ---------- */
+function makeSample(){
+  const D=mk(900,1200),x=D.getContext('2d'),F='"Be Vietnam Pro",Arial,sans-serif',T='"Times New Roman",serif';
+  x.fillStyle='#fbfbf8';x.fillRect(0,0,900,1200);x.fillStyle='#1f4fd6';x.fillRect(70,70,46,46);x.fillStyle='#fff';x.font='bold 32px '+F;x.textAlign='center';x.fillText('A',93,105);
+  x.textAlign='left';x.fillStyle='#1f3c8a';x.font='bold 30px '+F;x.fillText('AN PHÁT',130,104);
+  x.fillStyle='#222';x.font='bold 19px '+T;x.textAlign='right';x.fillText('Mẫu số: 01 - TT',830,84);x.font='italic 15px '+T;x.fillText('(Ban hành theo Thông tư số 200/2014/TT-BTC)',830,106);
+  x.textAlign='center';x.font='bold 56px '+T;x.fillText('PHIẾU THU',450,225);x.font='italic 20px '+T;x.fillText('Ngày 15 tháng 01 năm 2026',450,264);x.textAlign='right';x.font='20px '+T;x.fillText('Số: PT000125',830,264);
+  x.textAlign='left';[['Họ và tên người nộp tiền','Nguyễn Văn Hùng'],['Địa chỉ','Số 12, đường Lê Lợi, Quận 1, TP. Hồ Chí Minh'],['Lý do nộp','Thu tiền bán hàng'],['Số tiền','10.000.000 đồng'],['','(Bằng chữ: Mười triệu đồng chẵn)'],['Kèm theo','Hóa đơn GTGT số 0000123 ngày 15/01/2026']].forEach(([a,b],i)=>{const y=340+i*46;x.font='bold 20px '+T;x.fillText(a,70,y);if(a)x.fillText(':',330,y);x.font=(a?'':'italic ')+'20px '+T;x.fillText(b,350,y)});
+  x.strokeStyle='#333';x.lineWidth=2;x.strokeRect(70,640,760,180);[700,760].forEach(y=>{x.beginPath();x.moveTo(70,y);x.lineTo(830,y);x.stroke()});[160,600].forEach(X=>{x.beginPath();x.moveTo(X,640);x.lineTo(X,760);x.stroke()});
+  x.font='bold 19px '+T;x.textAlign='center';x.fillText('STT',115,678);x.fillText('Diễn giải',380,678);x.fillText('Số tiền (đồng)',715,678);x.font='19px '+T;x.fillText('1',115,738);x.textAlign='left';x.fillText('Thanh toán tiền bán hàng theo hóa đơn',175,738);x.textAlign='right';x.fillText('10.000.000',815,738);x.font='bold 19px '+T;x.textAlign='center';x.fillText('Cộng',380,798);x.textAlign='right';x.fillText('10.000.000',815,798);
+  x.textAlign='center';[['Người nộp tiền',160],['Thủ quỹ',350],['Kế toán trưởng',545],['Giám đốc',745]].forEach(([s,X])=>{x.font='bold 19px '+T;x.fillText(s,X,890);x.font='italic 15px '+T;x.fillText('(Ký, ghi rõ họ tên)',X,914)});
+  x.strokeStyle='#d0262d';x.fillStyle='#d0262d';x.lineWidth=5;x.beginPath();x.arc(640,1050,82,0,7);x.stroke();x.lineWidth=2.5;x.beginPath();x.arc(640,1050,62,0,7);x.stroke();x.font='bold 22px '+F;x.fillText('AN PHÁT',640,1058);x.font='bold 13px '+F;x.fillText('CÔNG TY TNHH',640,1028);x.fillText('MST: 0312345678',640,1084);
+  x.strokeStyle='#1d3fa8';x.lineWidth=3;x.beginPath();x.moveTo(690,1030);x.bezierCurveTo(720,960,730,1060,760,1000);x.bezierCurveTo(780,970,790,1040,850,990);x.stroke();x.fillStyle='#222';x.font='19px '+T;x.fillText('Trần Minh An',760,1150);
+  const W=1200,H=1600,S2=mk(W,H),y=S2.getContext('2d'),gr=y.createLinearGradient(0,0,W,H);gr.addColorStop(0,'#5a3a22');gr.addColorStop(1,'#3a2414');y.fillStyle=gr;y.fillRect(0,0,W,H);
+  for(let i=0;i<140;i++){y.strokeStyle=`rgba(${i%2?20:120},${i%2?10:80},${i%2?5:40},.18)`;y.lineWidth=1+((i*37)%5);y.beginPath();const yy=(i*11.7)%H;y.moveTo(0,yy);for(let X=0;X<=W;X+=60)y.lineTo(X,yy+Math.sin(X/180+i)*8);y.stroke()}
+  const quad=[[205,165],[1015,240],[1062,1450],[132,1388]],h=homog(quad,[[0,0],[900,0],[900,1200],[0,1200]]);
+  const im=y.getImageData(0,0,W,H),d=im.data,s=x.getImageData(0,0,900,1200).data;
+  for(let Y=150;Y<1460;Y++)for(let X=120;X<1075;X++){const z=h[6]*X+h[7]*Y+1,u=(h[0]*X+h[1]*Y+h[2])/z,v=(h[3]*X+h[4]*Y+h[5])/z;if(u<0||v<0||u>=900||v>=1200)continue;const k=((v|0)*900+(u|0))*4,o=(Y*W+X)*4;d[o]=s[k];d[o+1]=s[k+1];d[o+2]=s[k+2]}
+  y.putImageData(im,0,0);
+  y.fillStyle='#e9b892';y.beginPath();y.ellipse(150,1000,70,150,-.35,0,7);y.fill();y.fillStyle='#d9a37c';y.beginPath();y.ellipse(170,1080,48,40,-.3,0,7);y.fill();
+  const sh=y.createRadialGradient(150,820,40,150,820,620);sh.addColorStop(0,'rgba(10,10,20,.5)');sh.addColorStop(1,'rgba(10,10,20,0)');y.fillStyle=sh;y.fillRect(0,0,W,H);
+  y.fillStyle='rgba(255,210,150,.07)';y.fillRect(0,0,W,H);return S2}
+
+clearViews();
+Promise.race([document.fonts?document.fonts.ready:Promise.resolve(),wait(1500)]).then(()=>{try{S.pages.push(addCanvas(makeSample(),'mau',{clean:true}));S.cur=0;render()}catch(e){toast('Không tạo được ảnh mẫu')}});
+hook(0);
+}
+</script>
+</body>
+</html>
